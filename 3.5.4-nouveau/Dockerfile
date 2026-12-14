@@ -16,7 +16,7 @@ LABEL maintainer="CouchDB Developers dev@couchdb.apache.org"
 
 # gpg: rsa8192 2015-01-19 The Apache Software Foundation (Package repository signing key) <root@apache.org>
 ENV GPG_COUCH_KEY=390EF70BB1EA12B2773962950EE62FB37A00258D
-ENV COUCHDB_VERSION=3.5.4
+ENV COUCHDB_VERSION=3.5.4.2
 
 # http://docs.couchdb.org/en/latest/install/unix.html#installing-the-apache-couchdb-packages
 # https://github.com/apache/couchdb-pkg/blob/master/debian/README.Debian
