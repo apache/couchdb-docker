@@ -35,12 +35,11 @@ if [ "$1" = '/opt/couchdb/bin/couchdb' ]; then
 	# if user is root, assume running under the couchdb user (default)
 	# and ensure it is able to access files and directories that may be mounted externally
 	if [ "$(id -u)" = '0' ]; then
-		# Check that we own everything in /opt/couchdb and fix if necessary. We also
-		# add the `-f` flag in all the following invocations because there may be
-		# cases where some of these ownership and permissions issues are non-fatal
-		# (e.g. a config file owned by root with o+r is actually fine), and we don't
-		# to be too aggressive about crashing here ...
-		find /opt/couchdb \! \( -user couchdb -group couchdb \) -exec chown -f couchdb:couchdb '{}' +
+		# Check we own everything in /opt/couchdb except the code, that owned by root.
+		find /opt/couchdb \
+			\( -path /opt/couchdb/bin -o -path '/opt/couchdb/erts-*' -o -path /opt/couchdb/lib \
+				-o -path /opt/couchdb/releases -o -path /opt/couchdb/share \) -prune \
+			-o \! \( -user couchdb -group couchdb \) -exec chown -f couchdb:couchdb '{}' +
 
 		# Ensure that data files have the correct permissions. We were previously
 		# preventing any access to these files outside of couchdb:couchdb, but it

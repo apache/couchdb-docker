@@ -12,8 +12,6 @@
 
 FROM debian:trixie-slim
 
-LABEL maintainer="CouchDB Developers dev@couchdb.apache.org"
-
 # gpg: rsa8192 2015-01-19 The Apache Software Foundation (Package repository signing key) <root@apache.org>
 ENV GPG_COUCH_KEY=390EF70BB1EA12B2773962950EE62FB37A00258D
 ENV COUCHDB_VERSION=3.5.4.2
@@ -41,13 +39,18 @@ RUN set -eux; \
     apt-get purge -y --auto-remove gnupg; \
     \
     . /etc/os-release; \
-    echo "deb [signed-by=/usr/share/keyrings/couchdb-archive-keyring.gpg] https://apache.jfrog.io/artifactory/couchdb-deb/ $VERSION_CODENAME main" \
-        > /etc/apt/sources.list.d/couchdb.list; \
+    { \
+        echo 'Types: deb'; \
+        echo 'URIs: https://apache.jfrog.io/artifactory/couchdb-deb/'; \
+        echo "Suites: $VERSION_CODENAME"; \
+        echo 'Components: main'; \
+        echo 'Signed-By: /usr/share/keyrings/couchdb-archive-keyring.gpg'; \
+    } > /etc/apt/sources.list.d/couchdb.sources; \
     apt-get update; \
     echo "couchdb couchdb/mode select none" | debconf-set-selections; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         couchdb="$COUCHDB_VERSION~$VERSION_CODENAME"; \
-    rm -rf /var/lib/apt/lists/*; \
+    apt-get dist-clean; \
     \
 # The Nouveau search server runs from the separate -nouveau image. Its jars
 # can't run here without a JRE, so don't ship them
@@ -60,8 +63,12 @@ RUN set -eux; \
     chmod 777 /opt/couchdb/data /opt/couchdb/var/log; \
 # Remove file that sets logging to a file
     rm /opt/couchdb/etc/default.d/10-filelog.ini; \
-# Check we own everything in /opt/couchdb. Matches the command in docker-entrypoint.sh
-    find /opt/couchdb \! \( -user couchdb -group couchdb \) -exec chown -f couchdb:couchdb '{}' +; \
+# Check we own everything in /opt/couchdb except the code (owned by root)
+# Matches what we do in docker-entrypoint.sh
+    find /opt/couchdb \
+        \( -path /opt/couchdb/bin -o -path '/opt/couchdb/erts-*' -o -path /opt/couchdb/lib \
+            -o -path /opt/couchdb/releases -o -path /opt/couchdb/share \) -prune \
+        -o \! \( -user couchdb -group couchdb \) -exec chown -f couchdb:couchdb '{}' +; \
 # Setup directories and permissions for config. Technically these could be 555 and 444 respectively
 # but we keep them as 755 and 644 for consistency with CouchDB defaults and the docker-entrypoint.sh.
     find /opt/couchdb/etc -type d ! -perm 0755 -exec chmod -f 0755 '{}' +; \

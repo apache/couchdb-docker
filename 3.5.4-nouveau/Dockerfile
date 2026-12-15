@@ -12,8 +12,6 @@
 
 FROM debian:trixie-slim
 
-LABEL maintainer="CouchDB Developers dev@couchdb.apache.org"
-
 # gpg: rsa8192 2015-01-19 The Apache Software Foundation (Package repository signing key) <root@apache.org>
 ENV GPG_COUCH_KEY=390EF70BB1EA12B2773962950EE62FB37A00258D
 ENV COUCHDB_VERSION=3.5.4.2
@@ -46,16 +44,20 @@ RUN set -eux; \
     apt-get purge -y --auto-remove curl gnupg; \
     \
     . /etc/os-release; \
-    echo "deb [signed-by=/usr/share/keyrings/couchdb-archive-keyring.gpg] https://apache.jfrog.io/artifactory/couchdb-deb/ $VERSION_CODENAME main" \
-        > /etc/apt/sources.list.d/couchdb.list; \
+    { \
+        echo 'Types: deb'; \
+        echo 'URIs: https://apache.jfrog.io/artifactory/couchdb-deb/'; \
+        echo "Suites: $VERSION_CODENAME"; \
+        echo 'Components: main'; \
+        echo 'Signed-By: /usr/share/keyrings/couchdb-archive-keyring.gpg'; \
+    } > /etc/apt/sources.list.d/couchdb.sources; \
     apt-get update; \
     echo "couchdb-nouveau couchdb-nouveau/enable select false" | debconf-set-selections; \
     DEBIAN_FRONTEND=noninteractive COUCHDB_NOUVEAU_ENABLE=1 apt-get install -y --no-install-recommends \
         couchdb-nouveau="$COUCHDB_VERSION~$VERSION_CODENAME"; \
-    rm -rf /var/lib/apt/lists/*; \
-    chown -R nouveau:nouveau /opt/nouveau
+    apt-get dist-clean
 
-COPY --chown=nouveau:nouveau nouveau.yaml /opt/nouveau/etc/nouveau.yaml
+COPY nouveau.yaml /opt/nouveau/etc/nouveau.yaml
 
 VOLUME /opt/nouveau/data
 
@@ -63,5 +65,5 @@ VOLUME /opt/nouveau/data
 # 5988: Nouveau Admin
 EXPOSE 5987 5988
 
-# TODO: re-add tini
+ENTRYPOINT ["tini", "--"]
 CMD ["/usr/bin/java", "-server", "-Djava.awt.headless=true", "-Xmx2g", "-jar", "/opt/nouveau/lib/nouveau-1.0-SNAPSHOT.jar", "server", "/opt/nouveau/etc/nouveau.yaml"]
