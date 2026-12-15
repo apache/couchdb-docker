@@ -1,7 +1,7 @@
 maxIndexesOpen: 3000
 commitIntervalSeconds: 30
 idleSeconds: 60
-rootDir: ./data/nouveau
+rootDir: /opt/nouveau/data
 
 logging:
   level: INFO
